@@ -166,19 +166,17 @@ jobs:
           # The dedicated 9.00 hosts do not use g2all/css/main.js or g2all/slopkit/jb.js.
           # Their success message is written by allset() inside each firmware page.
           details = '<div dir="rtl" style="margin-top:10px;line-height:1.8;text-align:center">تم تفعيل التعديل بنجاح<br>اخرج من زر الهوم<br>الذي يكون في منتصف اليد<br>متجر سيد أسطورة - صلاح الدين - قضاء بلد<br>واتس اب رسائل فقط - 07824961985</div>'
-          success_html = 'GoldHEN v2.4b18.14 Loaded ...' + details
           for host_path in (Path('900goldhen/index.html'), Path('900v3/index.html')):
               if not host_path.exists():
                   raise SystemExit(f'Missing 9.00 host page: {host_path}')
               page = host_path.read_text(errors='ignore')
               page = page.replace('PS4 9.00 FW GoldHEN Host by GamerHack', 'متجر سيد أسطورة | GoldHEN 9.00')
-              page = re.sub(r'<h1\b[^>]*>[^<]*Special\s+Thanks\s+to:.*?</h1>', '', page, flags=re.I|re.S)
-              page = page.replace('msgs.innerHTML = LoadedMSG + ' + repr(details), 'msgs.innerHTML = LoadedMSG')
-              loaded_old = 'LoadedMSG = "GoldHEN v2.4b18.14 Loaded ...";'
-              loaded_new = 'LoadedMSG = ' + repr(success_html) + ';'
-              if loaded_old not in page:
-                  raise SystemExit(f'GoldHEN success assignment not found in {host_path}')
-              page = page.replace(loaded_old, loaded_new, 1)
+              page = re.sub(r'<h1\\b[^>]*>[^<]*Special\\s+Thanks\\s+to:.*?</h1>', '', page, flags=re.I|re.S)
+              allset_old = 'function allset(){\\nmsgs.innerHTML = LoadedMSG\\n}'
+              allset_new = 'function allset(){\\nmsgs.innerHTML = LoadedMSG + ' + repr(details) + '\\n}'
+              if allset_old not in page:
+                  raise SystemExit(f'GoldHEN success display function not found in {host_path}')
+              page = page.replace(allset_old, allset_new, 1)
               if 'تم تفعيل التعديل بنجاح' not in page or 'اخرج من زر الهوم' not in page:
                   raise SystemExit(f'Arabic success details missing from {host_path}')
               host_path.write_text(page)
