@@ -168,7 +168,7 @@ jobs:
               if '<meta charset=' not in page.lower():
                   if '<head>' not in page.lower():
                       raise SystemExit(f'HTML head tag missing in required page {html}')
-                  page = page.replace('<head>', '<head>\\n<meta charset="UTF-8">', 1)
+                  page = page.replace('<head>', '<head>\n<meta charset="UTF-8">', 1)
               if html.name == 'cache.html':
                   old_progress = 'function DLProgress(e){Percent=(Math.round(e.loaded / e.total * 100));setTimeout(function(){window.msgs.innerHTML="Installing Offline Cache: " + Percent + "%";},500)}'
                   new_progress = '''function DLProgress(e){Percent=(Math.round(e.loaded / e.total * 100));setTimeout(function(){window.msgs.innerHTML='<div dir="rtl" style="display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;text-align:center"><span>تثبيت التخزين المؤقت للعمل بدون إنترنت</span><bdi dir="ltr">' + Percent + '%</bdi></div>';},500)}'''
