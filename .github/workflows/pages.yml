@@ -164,15 +164,16 @@ jobs:
           for root in (Path('900goldhen'), Path('900v3')):
               for html in root.rglob('*.html'):
                   page = html.read_text(errors='ignore')
-                  if not re.search(r'<meta\\s+charset=', page, flags=re.I):
-                      page = re.sub(r'(<head\\b[^>]*>)', r'\\1\\n<meta charset="UTF-8">', page, count=1, flags=re.I)
+                  if '<meta charset=' not in page.lower():
+                      if '<head>' not in page.lower():
+                          raise SystemExit(f'HTML head tag missing in {html}')
+                      page = page.replace('<head>', '<head>\\n<meta charset="UTF-8">', 1)
                   if html.name == 'cache.html':
                       old_progress = 'window.msgs.innerHTML="Installing Offline Cache: " + Percent + "%";'
                       new_progress = '''window.msgs.innerHTML='<span dir="rtl">تثبيت التخزين المؤقت للعمل بدون إنترنت</span><bdi dir="ltr" style="display:inline-block;margin-right:14px;margin-left:14px">' + Percent + '%</bdi>';'''
-                      if old_progress in page:
-                          page = page.replace(old_progress, new_progress)
-                      else:
+                      if old_progress not in page:
                           raise SystemExit(f'Expected 9.00 cache progress text was not found in {html}')
+                      page = page.replace(old_progress, new_progress)
                       page = page.replace('"Cache Installed Successfully ✔"', '"تم تثبيت التخزين المؤقت بنجاح ✔"')
                       page = page.replace('"Now Close And Re-Open Your Browser ..."', '"أغلق المتصفح ثم أعد فتحه"')
                   html.write_text(page)
@@ -181,7 +182,7 @@ jobs:
               page = host_path.read_text(errors='ignore')
               if 'تم تفعيل التعديل بنجاح' not in page:
                   raise SystemExit(f'Arabic activation success text missing from {host_path}')
-              if not re.search(r'<meta\\s+charset="UTF-8"', page, flags=re.I):
+              if '<meta charset="UTF-8">' not in page:
                   raise SystemExit(f'UTF-8 charset missing from {host_path}')
           print('Patched 9.00 cache Arabic text, UTF-8 encoding, and activation success messages.')
           # Change each AppCache manifest version to force PS4 to refresh cached pages.
