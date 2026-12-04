@@ -128,10 +128,8 @@ jobs:
                       raise SystemExit(f'Could not patch cache progress function in {html}')
 
               page = re.sub(r'<h1\b[^>]*>[^<]*Special\s+Thanks\s+to:.*?</h1>', '', page, flags=re.I|re.S)
-              # Show the full store image only on cache-installation screens and the final host page.
-              if html.name in ('index.html', 'cache900.html', 'cachecss.html', 'cacheslopkit.html'):
-                  image = '<style>html{background-color:#080a10!important;background-image:linear-gradient(rgba(0,0,0,.50),rgba(0,0,0,.50)),url("/sayed-astora-fullscreen.jpg")!important;background-position:center center!important;background-size:contain!important;background-repeat:no-repeat!important;background-attachment:fixed!important}body{background:transparent!important;position:relative}body:before{content:"";position:fixed;inset:-28px;background-image:linear-gradient(rgba(0,0,0,.48),rgba(0,0,0,.48)),url("/sayed-astora-fullscreen.jpg");background-position:center;background-size:cover;background-repeat:no-repeat;filter:blur(24px) brightness(.72) saturate(1.35);transform:scale(1.06);z-index:-1;pointer-events:none}</style>'
-                  page = re.sub(r'(<body\b[^>]*>)', r'\1' + image, page, count=1, flags=re.I)
+              # Use the exact same shared style.css background on every firmware page.
+          # Do not add a second blurred image layer to newer firmware pages.
               html.write_text(page)
               if old_heading in page or 'Special Thanks to:' in page or 'GamerHack' in page:
                   raise SystemExit(f'Old branding or credits remain in {html}')
@@ -190,9 +188,10 @@ jobs:
           for manifest in Path('g2all').glob('*.manifest'):
               content = manifest.read_text(errors='ignore')
               content = re.sub(r'(?m)^# Sayed Astora cache revision .*$', '', content)
-              # Cache the background image so it remains available after GoldHEN activation offline.
-              if '../sayed-astora-fullscreen.jpg' not in content:
-                  content = content.replace('CACHE:', 'CACHE:' + chr(10) + '../sayed-astora-fullscreen.jpg', 1)
+              # Cache both background image assets for offline use.
+              for asset in ('../img.jpg', '../sayed-astora-fullscreen.jpg'):
+                  if asset not in content:
+                      content = content.replace('CACHE:', 'CACHE:' + chr(10) + asset, 1)
               manifest.write_text(content.rstrip() + chr(10) + '# Sayed Astora cache revision 9' + chr(10))
           PY
       - name: Configure Pages
