@@ -143,6 +143,23 @@ jobs:
               js_path.write_text(js)
               if 'اخرج من زر الهوم' not in js or 'الذي يكون في منتصف اليد' not in js:
                   raise SystemExit(f'Arabic Home instruction was not applied to {js_path}')
+          # Translate both failure outcomes in the common GoldHEN host scripts.
+          failure_messages = {
+              'Failed to Load! Restart Your Console ...': 'فشل التفعيل! أعد تشغيل الجهاز ثم حاول مرة أخرى ...',
+              'Failed to Load! Reopen the Browser ...': 'فشل التفعيل! أغلق المتصفح وأعد فتحه ثم حاول مرة أخرى ...',
+          }
+          for failure_path in (Path('g2all/css/main.js'), Path('g2all/slopkit/jb.js')):
+              if not failure_path.exists():
+                  raise SystemExit(f'Missing failure-message script: {failure_path}')
+              script = failure_path.read_text(errors='ignore')
+              for english, arabic in failure_messages.items():
+                  script = script.replace(english, arabic)
+              if any(english in script for english in failure_messages):
+                  raise SystemExit(f'English failure message remains in {failure_path}')
+              if 'فشل التفعيل!' not in script:
+                  raise SystemExit(f'Arabic failure messages were not applied to {failure_path}')
+              failure_path.write_text(script)
+          print('Translated GoldHEN restart and browser-retry failure messages to Arabic.')
           # The dedicated 9.00 hosts do not use g2all/css/main.js or g2all/slopkit/jb.js.
           # Their success message is written by allset() inside each firmware page.
           details = '<div dir="rtl" style="margin-top:10px;line-height:1.8;text-align:center">تم تفعيل التعديل بنجاح<br>اخرج من زر الهوم<br>الذي يكون في منتصف اليد<br>متجر سيد أسطورة - صلاح الدين - قضاء بلد<br>واتس اب رسائل فقط - 07824961985</div>'
