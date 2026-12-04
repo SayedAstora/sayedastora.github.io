@@ -172,11 +172,11 @@ jobs:
               page = host_path.read_text(errors='ignore')
               page = page.replace('PS4 9.00 FW GoldHEN Host by GamerHack', 'متجر سيد أسطورة | GoldHEN 9.00')
               page = re.sub(r'<h1\\b[^>]*>[^<]*Special\\s+Thanks\\s+to:.*?</h1>', '', page, flags=re.I|re.S)
-              allset_old = 'function allset(){\\nmsgs.innerHTML = LoadedMSG\\n}'
-              allset_new = 'function allset(){\\nmsgs.innerHTML = LoadedMSG + ' + repr(details) + '\\n}'
-              if allset_old not in page:
+              allset_pattern = r'function\s+allset\s*\(\s*\)\s*\{[^}]*\}'
+              allset_replacement = 'function allset(){\nmsgs.innerHTML = LoadedMSG + ' + repr(details) + '\n}'
+              page, allset_count = re.subn(allset_pattern, lambda _: allset_replacement, page, count=1, flags=re.S)
+              if allset_count != 1:
                   raise SystemExit(f'GoldHEN success display function not found in {host_path}')
-              page = page.replace(allset_old, allset_new, 1)
               if 'تم تفعيل التعديل بنجاح' not in page or 'اخرج من زر الهوم' not in page:
                   raise SystemExit(f'Arabic success details missing from {host_path}')
               host_path.write_text(page)
