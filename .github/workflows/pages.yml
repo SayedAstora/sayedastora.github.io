@@ -118,7 +118,7 @@ jobs:
               page = page.replace('GamerHack', 'متجر سيد أسطورة')
               page = re.sub(r'Installing\s+Offline\s+Cache\s*:?', 'تثبيت التخزين المؤقت للعمل بدون إنترنت', page, flags=re.I)
               page = page.replace('GoldHEN is already loaded', 'GoldHEN مُفعّل بالفعل')
-              page = re.sub(r'Start\s+Cache\s+Installation', 'ابدأ تثبيت التخزين المؤقت', page, flags=re.I)
+              page = re.sub(r'Start\s+Cache\s+Installation', 'بدء تثبيت التخزين المؤقت', page, flags=re.I)
               page = re.sub(r'cache\s+installed\s+successfully[.!]?', 'تم تثبيت التخزين المؤقت بنجاح', page, flags=re.I)
               page = re.sub(r'now\s+close\s+and\s+re-?open\s+your\s+browser', 'الآن أغلق المتصفح ثم أعد فتحه', page, flags=re.I)
               page = re.sub(r'close\s+and\s+re-?open\s+your\s+browser', 'أغلق المتصفح ثم أعد فتحه', page, flags=re.I)
