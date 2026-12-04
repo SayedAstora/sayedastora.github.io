@@ -128,8 +128,10 @@ jobs:
                       raise SystemExit(f'Could not patch cache progress function in {html}')
 
               page = re.sub(r'<h1\b[^>]*>[^<]*Special\s+Thanks\s+to:.*?</h1>', '', page, flags=re.I|re.S)
-              # Use the exact same shared style.css background on every firmware page.
-          # Do not add a second blurred image layer to newer firmware pages.
+              # Restore the original clear foreground image and soft blurred fill around it.
+              if html.name in ('index.html', 'cache900.html', 'cachecss.html', 'cacheslopkit.html'):
+                  image = '<style>html{background-color:#080a10!important;background-image:linear-gradient(rgba(0,0,0,.50),rgba(0,0,0,.50)),url("/sayed-astora-fullscreen.jpg")!important;background-position:center center!important;background-size:contain!important;background-repeat:no-repeat!important;background-attachment:fixed!important}body{background:transparent!important;position:relative}body:before{content:"";position:fixed;inset:-28px;background-image:linear-gradient(rgba(0,0,0,.48),rgba(0,0,0,.48)),url("/sayed-astora-fullscreen.jpg");background-position:center;background-size:cover;background-repeat:no-repeat;filter:blur(24px) brightness(.72) saturate(1.35);transform:scale(1.06);z-index:-1;pointer-events:none}</style>'
+                  page = re.sub(r'(<body\b[^>]*>)', r'\1' + image, page, count=1, flags=re.I)
               html.write_text(page)
               if old_heading in page or 'Special Thanks to:' in page or 'GamerHack' in page:
                   raise SystemExit(f'Old branding or credits remain in {html}')
@@ -163,18 +165,32 @@ jobs:
           # The dedicated 9.00 hosts do not use g2all/css/main.js or g2all/slopkit/jb.js.
           # Their success message is written by allset() inside each firmware page.
           details = '<div dir="rtl" style="margin-top:10px;line-height:1.8;text-align:center">تم تفعيل التعديل بنجاح<br>اخرج من زر الهوم<br>الذي يكون في منتصف اليد<br>متجر سيد أسطورة - صلاح الدين - قضاء بلد<br>واتس اب رسائل فقط - 07824961985</div>'
+          success_html = 'GoldHEN v2.4b18.14 Loaded ...' + details
           for host_path in (Path('900goldhen/index.html'), Path('900v3/index.html')):
               if not host_path.exists():
                   raise SystemExit(f'Missing 9.00 host page: {host_path}')
               page = host_path.read_text(errors='ignore')
               page = page.replace('PS4 9.00 FW GoldHEN Host by GamerHack', 'متجر سيد أسطورة | GoldHEN 9.00')
               page = re.sub(r'<h1\b[^>]*>[^<]*Special\s+Thanks\s+to:.*?</h1>', '', page, flags=re.I|re.S)
-              page, count = re.subn(r'msgs\.innerHTML\s*=\s*LoadedMSG', 'msgs.innerHTML = LoadedMSG + ' + repr(details), page)
-              if count != 1:
-                  raise SystemExit(f'Could not attach Arabic success details in {host_path}; matches={count}')
+              page = page.replace('msgs.innerHTML = LoadedMSG + ' + repr(details), 'msgs.innerHTML = LoadedMSG')
+              loaded_old = 'LoadedMSG = "GoldHEN v2.4b18.14 Loaded ...";'
+              loaded_new = 'LoadedMSG = ' + repr(success_html) + ';'
+              if loaded_old not in page:
+                  raise SystemExit(f'GoldHEN success assignment not found in {host_path}')
+              page = page.replace(loaded_old, loaded_new, 1)
               if 'تم تفعيل التعديل بنجاح' not in page or 'اخرج من زر الهوم' not in page:
                   raise SystemExit(f'Arabic success details missing from {host_path}')
               host_path.write_text(page)
+              host_path.write_text(page)
+          # Apply the previous 9.00 image treatment to its startup, cache and final screens.
+          image_style = '<style>html{background-color:#080a10!important;background-image:linear-gradient(rgba(0,0,0,.50),rgba(0,0,0,.50)),url("/sayed-astora-fullscreen.jpg")!important;background-position:center center!important;background-size:contain!important;background-repeat:no-repeat!important;background-attachment:fixed!important}body{background:transparent!important;position:relative}body:before{content:"";position:fixed;inset:-28px;background-image:linear-gradient(rgba(0,0,0,.48),rgba(0,0,0,.48)),url("/sayed-astora-fullscreen.jpg");background-position:center;background-size:cover;background-repeat:no-repeat;filter:blur(24px) brightness(.72) saturate(1.35);transform:scale(1.06);z-index:-1;pointer-events:none}</style>'
+          for image_page in (Path('900goldhen/index.html'), Path('900goldhen/cache.html'), Path('900v3/index.html'), Path('900v3/cache.html')):
+              page = image_page.read_text(errors='ignore')
+              if 'sayed-astora-fullscreen.jpg' not in page:
+                  page, body_count = re.subn(r'(<body\\b[^>]*>)', lambda match: match.group(1) + image_style, page, count=1, flags=re.I)
+                  if body_count != 1:
+                      raise SystemExit(f'Could not restore original image layout in {image_page}')
+                  image_page.write_text(page)
           # Fix Arabic text only on the actual 9.00 cache and host pages.
           for html in (Path('900goldhen/cache.html'), Path('900v3/cache.html'), Path('900goldhen/index.html'), Path('900v3/index.html')):
               if not html.exists():
