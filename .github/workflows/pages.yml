@@ -122,7 +122,7 @@ jobs:
               page = re.sub(r'cache\s+installed\s+successfully[.!]?', 'تم تثبيت التخزين المؤقت بنجاح', page, flags=re.I)
               page = re.sub(r'now\s+close\s+and\s+re-?open\s+your\s+browser', 'الآن أغلق المتصفح ثم أعد فتحه', page, flags=re.I)
               page = re.sub(r'close\s+and\s+re-?open\s+your\s+browser', 'أغلق المتصفح ثم أعد فتحه', page, flags=re.I)
-              progress_js = """function DLProgress(e){Percent=(Math.round(e.loaded / e.total * 100));window.msgs.style.cssText="width:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;text-align:center;direction:rtl;margin:0 auto;font-size:30px";window.msgs.innerHTML='<span dir="rtl">تثبيت التخزين المؤقت للعمل بدون إنترنت</span> <bdi dir="ltr">' + Percent + '%</bdi>'; }"""
+              progress_js = """function DLProgress(e){Percent=(Math.round(e.loaded / e.total * 100));window.msgs.style.cssText="width:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:24px;text-align:center;direction:rtl;margin:0 auto;font-size:30px";window.msgs.innerHTML='<span dir="rtl">تثبيت التخزين المؤقت للعمل بدون إنترنت</span> <bdi dir="ltr">' + Percent + '%</bdi>'; }"""
               if 'function DLProgress' in page:
                   page, progress_count = re.subn(r'function\s+DLProgress\(e\)\s*\{.*?\}', lambda _: progress_js, page, count=1, flags=re.S)
                   if progress_count != 1:
@@ -200,7 +200,7 @@ jobs:
                   page = page.replace('<head>', '<head>\n<meta charset="UTF-8">', 1)
               if html.name == 'cache.html':
                   old_progress = 'function DLProgress(e){Percent=(Math.round(e.loaded / e.total * 100));setTimeout(function(){window.msgs.innerHTML="Installing Offline Cache: " + Percent + "%";},500)}'
-                  new_progress = '''function DLProgress(e){Percent=(Math.round(e.loaded / e.total * 100));setTimeout(function(){window.msgs.innerHTML='<div dir="rtl" style="display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;text-align:center"><span>تثبيت التخزين المؤقت للعمل بدون إنترنت</span><bdi dir="ltr">' + Percent + '%</bdi></div>';},500)}'''
+                  new_progress = '''function DLProgress(e){Percent=(Math.round(e.loaded / e.total * 100));setTimeout(function(){window.msgs.innerHTML='<div dir="rtl" style="display:flex;align-items:center;justify-content:center;gap:24px;flex-wrap:wrap;text-align:center"><span>تثبيت التخزين المؤقت للعمل بدون إنترنت</span><bdi dir="ltr">' + Percent + '%</bdi></div>';},500)}'''
                   if old_progress not in page:
                       raise SystemExit(f'Expected 9.00 cache DLProgress function was not found in {html}')
                   page = page.replace(old_progress, new_progress, 1)
