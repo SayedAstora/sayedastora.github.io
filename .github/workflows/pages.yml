@@ -186,7 +186,7 @@ jobs:
           for image_page in (Path('900goldhen/index.html'), Path('900goldhen/cache.html'), Path('900v3/index.html'), Path('900v3/cache.html')):
               page = image_page.read_text(errors='ignore')
               if 'sayed-astora-fullscreen.jpg' not in page:
-                  page, body_count = re.subn(r'(<body\\b[^>]*>)', lambda match: match.group(1) + image_style, page, count=1, flags=re.I)
+                  page, body_count = re.subn(r'(<body\b[^>]*>)', lambda match: match.group(1) + image_style, page, count=1, flags=re.I)
                   if body_count != 1:
                       raise SystemExit(f'Could not restore original image layout in {image_page}')
                   image_page.write_text(page)
