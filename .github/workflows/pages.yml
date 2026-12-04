@@ -153,8 +153,8 @@ jobs:
                   raise SystemExit(f'Missing 9.00 host page: {host_path}')
               page = host_path.read_text(errors='ignore')
               page = page.replace('PS4 9.00 FW GoldHEN Host by GamerHack', 'متجر سيد أسطورة | GoldHEN 9.00')
-              page = re.sub(r'<h1\\b[^>]*>[^<]*Special\\s+Thanks\\s+to:.*?</h1>', '', page, flags=re.I|re.S)
-              page, count = re.subn(r'msgs\\.innerHTML\\s*=\\s*LoadedMSG', 'msgs.innerHTML = LoadedMSG + ' + repr(details), page)
+              page = re.sub(r'<h1\b[^>]*>[^<]*Special\s+Thanks\s+to:.*?</h1>', '', page, flags=re.I|re.S)
+              page, count = re.subn(r'msgs\.innerHTML\s*=\s*LoadedMSG', 'msgs.innerHTML = LoadedMSG + ' + repr(details), page)
               if count != 1:
                   raise SystemExit(f'Could not attach Arabic success details in {host_path}; matches={count}')
               if 'تم تفعيل التعديل بنجاح' not in page or 'اخرج من زر الهوم' not in page:
