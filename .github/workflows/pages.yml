@@ -145,6 +145,21 @@ jobs:
               js_path.write_text(js)
               if 'اخرج من زر الهوم' not in js or 'الذي يكون في منتصف اليد' not in js:
                   raise SystemExit(f'Arabic Home instruction was not applied to {js_path}')
+          # The dedicated 9.00 hosts do not use g2all/css/main.js or g2all/slopkit/jb.js.
+          # Their success message is written by allset() inside each firmware page.
+          details = '<div dir="rtl" style="margin-top:10px;line-height:1.8;text-align:center">تم تفعيل التعديل بنجاح<br>اخرج من زر الهوم<br>الذي يكون في منتصف اليد<br>متجر سيد أسطورة - صلاح الدين - قضاء بلد<br>واتس اب رسائل فقط - 07824961985</div>'
+          for host_path in (Path('900goldhen/index.html'), Path('900v3/index.html')):
+              if not host_path.exists():
+                  raise SystemExit(f'Missing 9.00 host page: {host_path}')
+              page = host_path.read_text(errors='ignore')
+              page = page.replace('PS4 9.00 FW GoldHEN Host by GamerHack', 'متجر سيد أسطورة | GoldHEN 9.00')
+              page = re.sub(r'<h1\\b[^>]*>[^<]*Special\\s+Thanks\\s+to:.*?</h1>', '', page, flags=re.I|re.S)
+              page, count = re.subn(r'msgs\\.innerHTML\\s*=\\s*LoadedMSG', 'msgs.innerHTML = LoadedMSG + ' + repr(details), page)
+              if count != 1:
+                  raise SystemExit(f'Could not attach Arabic success details in {host_path}; matches={count}')
+              if 'تم تفعيل التعديل بنجاح' not in page or 'اخرج من زر الهوم' not in page:
+                  raise SystemExit(f'Arabic success details missing from {host_path}')
+              host_path.write_text(page)
           # Change each AppCache manifest version to force PS4 to refresh cached pages.
           for manifest in Path('g2all').glob('*.manifest'):
               content = manifest.read_text(errors='ignore')
