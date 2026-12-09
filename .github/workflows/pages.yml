@@ -236,28 +236,7 @@ jobs:
               asset = '../sayed-astora-fullscreen.jpg'
               if asset not in content:
                   content = content.replace('CACHE:', 'CACHE:' + chr(10) + asset, 1)
-              content = re.sub(r'(?m)^# Sayed Astora cache revision .*
-          PY
-      - name: Configure Pages
-        uses: actions/configure-pages@v6
-        with:
-          enablement: true
-      - name: Upload site
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: .
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy site
-        id: deployment
-        uses: actions/deploy-pages@v5
-, '', content)
+              content = chr(10).join(line for line in content.splitlines() if not line.startswith('# Sayed Astora cache revision '))
               manifest_path.write_text(content.rstrip() + chr(10) + '# Sayed Astora cache revision 11' + chr(10))
           PY
       - name: Configure Pages
