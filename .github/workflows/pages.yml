@@ -223,7 +223,7 @@ jobs:
               for asset in ('../img.jpg', '../sayed-astora-fullscreen.jpg'):
                   if asset not in content:
                       content = content.replace('CACHE:', 'CACHE:' + chr(10) + asset, 1)
-              manifest.write_text(content.rstrip() + chr(10) + '# Sayed Astora cache revision 9' + chr(10))
+              manifest.write_text(content.rstrip() + chr(10) + '# Sayed Astora cache revision 10' + chr(10))
           PY
       - name: Configure Pages
         uses: actions/configure-pages@v6
