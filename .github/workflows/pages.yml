@@ -131,7 +131,11 @@ jobs:
               page = re.sub(r'<h1\b[^>]*>[^<]*Special\s+Thanks\s+to:.*?</h1>', '', page, flags=re.I|re.S)
               # Restore the original clear foreground image and soft blurred fill around it.
               if html.suffix.lower() == '.html':
-                  image = '<style>html{background-color:#080a10!important;background-image:linear-gradient(rgba(0,0,0,.50),rgba(0,0,0,.50)),url("/sayed-astora-fullscreen.jpg")!important;background-position:center center!important;background-size:contain!important;background-repeat:no-repeat!important;background-attachment:scroll!important}body{background:transparent!important;position:relative}</style>'
+                  if html == Path('g2all/index.html'):
+                      # Let the exploit page paint and start before decoding the store image.
+                      image = '<style>html{background-color:#080a10!important;background-image:none!important}body{background:transparent!important;position:relative}</style><script>setTimeout(function(){var s=document.createElement("style");s.textContent="html{background-image:linear-gradient(rgba(0,0,0,.50),rgba(0,0,0,.50)),url(\\\"/sayed-astora-fullscreen.jpg\\\")!important;background-position:center center!important;background-size:contain!important;background-repeat:no-repeat!important;background-attachment:scroll!important}";document.head.appendChild(s);},2500);</script>'
+                  else:
+                      image = '<style>html{background-color:#080a10!important;background-image:linear-gradient(rgba(0,0,0,.50),rgba(0,0,0,.50)),url("/sayed-astora-fullscreen.jpg")!important;background-position:center center!important;background-size:contain!important;background-repeat:no-repeat!important;background-attachment:scroll!important}body{background:transparent!important;position:relative}</style>'
                   page = re.sub(r'(<body\b[^>]*>)', r'\1' + image, page, count=1, flags=re.I)
               html.write_text(page)
               if old_heading in page or 'Special Thanks to:' in page or 'GamerHack' in page:
@@ -223,7 +227,17 @@ jobs:
               for asset in ('../img.jpg', '../sayed-astora-fullscreen.jpg'):
                   if asset not in content:
                       content = content.replace('CACHE:', 'CACHE:' + chr(10) + asset, 1)
-              manifest.write_text(content.rstrip() + chr(10) + '# Sayed Astora cache revision 10' + chr(10))
+              manifest.write_text(content.rstrip() + chr(10) + '# Sayed Astora cache revision 11' + chr(10))
+          # Refresh standalone 9.00 caches and keep the image available offline.
+          for manifest_path in (Path('900goldhen/cache.manifest'), Path('900v3/cache.manifest')):
+              if not manifest_path.exists():
+                  raise SystemExit(f'Missing cache manifest: {manifest_path}')
+              content = manifest_path.read_text(errors='ignore')
+              asset = '../sayed-astora-fullscreen.jpg'
+              if asset not in content:
+                  content = content.replace('CACHE:', 'CACHE:' + chr(10) + asset, 1)
+              content = chr(10).join(line for line in content.splitlines() if not line.startswith('# Sayed Astora cache revision '))
+              manifest_path.write_text(content.rstrip() + chr(10) + '# Sayed Astora cache revision 11' + chr(10))
           PY
       - name: Configure Pages
         uses: actions/configure-pages@v6
