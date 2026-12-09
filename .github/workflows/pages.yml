@@ -133,9 +133,9 @@ jobs:
               if html.suffix.lower() == '.html':
                   if html == Path('g2all/index.html'):
                       # Let the exploit page paint and start before decoding the store image.
-                      image = '<style>html{background-color:#080a10!important;background-image:none!important}body{background:transparent!important;position:relative}</style><script>setTimeout(function(){var s=document.createElement("style");s.textContent="html{background-image:linear-gradient(rgba(0,0,0,.50),rgba(0,0,0,.50)),url(\\\"/sayed-astora-fullscreen.jpg\\\")!important;background-position:center center!important;background-size:contain!important;background-repeat:no-repeat!important;background-attachment:scroll!important}";document.head.appendChild(s);},2500);</script>'
+                      image = '<style>html{background-color:#080a10!important;background-image:none!important}body{background:transparent!important;position:relative}</style><script>setTimeout(function(){var s=document.createElement("style");s.textContent="html{background-image:linear-gradient(rgba(0,0,0,.50),rgba(0,0,0,.50)),url(\\\"/sayed-astora-fullscreen.jpg\\\")!important;background-position:center center!important;background-size:auto 85%!important;background-repeat:no-repeat!important;background-attachment:scroll!important}";document.head.appendChild(s);},2500);</script>'
                   else:
-                      image = '<style>html{background-color:#080a10!important;background-image:linear-gradient(rgba(0,0,0,.50),rgba(0,0,0,.50)),url("/sayed-astora-fullscreen.jpg")!important;background-position:center center!important;background-size:contain!important;background-repeat:no-repeat!important;background-attachment:scroll!important}body{background:transparent!important;position:relative}</style>'
+                      image = '<style>html{background-color:#080a10!important;background-image:linear-gradient(rgba(0,0,0,.50),rgba(0,0,0,.50)),url("/sayed-astora-fullscreen.jpg")!important;background-position:center center!important;background-size:auto 85%!important;background-repeat:no-repeat!important;background-attachment:scroll!important}body{background:transparent!important;position:relative}</style>'
                   page = re.sub(r'(<body\b[^>]*>)', r'\1' + image, page, count=1, flags=re.I)
               html.write_text(page)
               if old_heading in page or 'Special Thanks to:' in page or 'GamerHack' in page:
@@ -185,7 +185,7 @@ jobs:
                   raise SystemExit(f'Arabic success details missing from {host_path}')
               host_path.write_text(page)
           # Apply the previous 9.00 image treatment to its startup, cache and final screens.
-          image_style = '<style>html{background-color:#080a10!important;background-image:linear-gradient(rgba(0,0,0,.50),rgba(0,0,0,.50)),url("/sayed-astora-fullscreen.jpg")!important;background-position:center center!important;background-size:contain!important;background-repeat:no-repeat!important;background-attachment:scroll!important}body{background:transparent!important;position:relative}</style>'
+          image_style = '<style>html{background-color:#080a10!important;background-image:linear-gradient(rgba(0,0,0,.50),rgba(0,0,0,.50)),url("/sayed-astora-fullscreen.jpg")!important;background-position:center center!important;background-size:auto 85%!important;background-repeat:no-repeat!important;background-attachment:scroll!important}body{background:transparent!important;position:relative}</style>'
           for image_page in (Path('900goldhen/index.html'), Path('900goldhen/cache.html'), Path('900v3/index.html'), Path('900v3/cache.html')):
               page = image_page.read_text(errors='ignore')
               if 'sayed-astora-fullscreen.jpg' not in page:
