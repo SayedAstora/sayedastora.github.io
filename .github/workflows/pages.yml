@@ -350,6 +350,41 @@ jobs:
               if n:
                   page.write_text(source, encoding='utf-8')
           PY
+      - name: Improve cache and activation text readability
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          # CSS only: preserve page text, exploit scripts and backgrounds.
+          css = """<style id="sayed-readable-text">
+          #msgs, #msgs *, #progress, #progress *, #status, #status * {
+            color: #FFEB3B !important;
+            font-size: 34px !important;
+            font-weight: 700 !important;
+            text-shadow: 0 2px 5px #000, 0 0 10px #000 !important;
+          }
+          h1:not(:first-of-type) {
+            color: #FFEB3B !important;
+            text-shadow: 0 2px 5px #000, 0 0 10px #000 !important;
+          }
+          </style>"""
+          count = 0
+          for page in Path('.').rglob('*.html'):
+              if '.git' in page.parts or page.parts[0] == 'fw1404':
+                  continue
+              # Only firmware cache/activation pages, not the landing page.
+              if page.parts[0] not in ('g2all', '900goldhen', '900v3'):
+                  continue
+              html = page.read_text(encoding='utf-8', errors='replace')
+              if 'id="sayed-readable-text"' in html:
+                  continue
+              if '</body>' in html:
+                  html = html.replace('</body>', css + chr(10) + '</body>', 1)
+                  page.write_text(html, encoding='utf-8')
+                  count += 1
+          if count < 4:
+              raise SystemExit(f'Expected cache and activation pages, found {count}')
+          print(f'Improved readability on {count} firmware pages.')
+          PY
       - name: Configure Pages
         uses: actions/configure-pages@v6
         with:
