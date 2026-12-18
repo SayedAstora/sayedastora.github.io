@@ -129,14 +129,6 @@ jobs:
                       raise SystemExit(f'Could not patch cache progress function in {html}')
 
               page = re.sub(r'<h1\b[^>]*>[^<]*Special\s+Thanks\s+to:.*?</h1>', '', page, flags=re.I|re.S)
-              # Restore the original clear foreground image and soft blurred fill around it.
-              if html.suffix.lower() == '.html':
-                  if html == Path('g2all/index.html'):
-                      # Let the exploit page paint and start before decoding the store image.
-                      image = ''  # Background is applied uniformly in the final image-only step.
-                  else:
-                      image = '<style>html{background-color:#080a10!important;background-image:linear-gradient(rgba(0,0,0,.50),rgba(0,0,0,.50)),url("/sayed-astora-fullscreen.jpg")!important;background-position:center center!important;background-size:auto 85%!important;background-repeat:no-repeat!important;background-attachment:scroll!important}body{background:transparent!important;position:relative}</style>'
-                  page = re.sub(r'(<body\b[^>]*>)', r'\1' + image, page, count=1, flags=re.I)
               html.write_text(page)
               if old_heading in page or 'Special Thanks to:' in page or 'GamerHack' in page:
                   raise SystemExit(f'Old branding or credits remain in {html}')
@@ -168,15 +160,6 @@ jobs:
               if 'تم تفعيل التعديل بنجاح' in page or 'اخرج من زر الهوم' in page:
                   raise SystemExit(f'Unexpected Arabic success instructions in {host_path}')
               host_path.write_text(page)
-          # Apply the previous 9.00 image treatment to its startup, cache and final screens.
-          image_style = '<style>html{background-color:#080a10!important;background-image:linear-gradient(rgba(0,0,0,.50),rgba(0,0,0,.50)),url("/sayed-astora-fullscreen.jpg")!important;background-position:center center!important;background-size:auto 85%!important;background-repeat:no-repeat!important;background-attachment:scroll!important}body{background:transparent!important;position:relative}</style>'
-          for image_page in (Path('900goldhen/index.html'), Path('900goldhen/cache.html'), Path('900v3/index.html'), Path('900v3/cache.html')):
-              page = image_page.read_text(errors='ignore')
-              if 'sayed-astora-fullscreen.jpg' not in page:
-                  page, body_count = re.subn(r'(<body\b[^>]*>)', lambda match: match.group(1) + image_style, page, count=1, flags=re.I)
-                  if body_count != 1:
-                      raise SystemExit(f'Could not restore original image layout in {image_page}')
-                  image_page.write_text(page)
           # Fix Arabic text only on the actual 9.00 cache and host pages.
           for html in (Path('900goldhen/cache.html'), Path('900v3/cache.html'), Path('900goldhen/index.html'), Path('900v3/index.html')):
               if not html.exists():
@@ -307,10 +290,11 @@ jobs:
               source = page.read_text(encoding='utf-8', errors='replace')
               if 'id="sayed-background-webp"' in source:
                   continue
-              if '</head>' in source:
-                  source = source.replace('</head>', css + chr(10) + '</head>', 1)
-              elif '</body>' in source:
+              # Apply after any legacy inline styles so the new image wins.
+              if '</body>' in source:
                   source = source.replace('</body>', css + chr(10) + '</body>', 1)
+              elif '</head>' in source:
+                  source = source.replace('</head>', css + chr(10) + '</head>', 1)
               else:
                   continue
               page.write_text(source, encoding='utf-8')
