@@ -341,13 +341,14 @@ jobs:
               if '.git' in page.parts:
                   continue
               source = page.read_text(encoding='utf-8', errors='replace')
+              source = source.replace('افتح هذا الموقع من جهاز PS4 بإصدار مدعوم من 9.00 إلى 14.02', 'افتح هذا الموقع من جهاز PS4 بإصدار مدعوم من 9.00 إلى 14.04')
               pattern = r'<h1([^>]*)>\s*متجر سيد أسطورة\s*\|\s*GoldHEN\s+9\.00\s*(?:-|–)\s*(?:14\.02|14\.04)\s*</h1>'
-              replacement = ('<h1\1 style="display:flex;justify-content:space-between;'
-                             'align-items:center;direction:rtl;gap:16px;padding:0 3%;">'
+              replacement = ('<h1\1 style="display:flex;justify-content:center;'
+                             'align-items:center;direction:rtl;gap:12px;padding:0 3%;">'
                              '<span dir="rtl" style="text-align:right">متجر سيد أسطورة</span>'
                              '<span dir="ltr" style="text-align:left">GoldHEN 9.00 - 14.04</span></h1>')
               source, n = re.subn(pattern, lambda m: replacement.replace('\1', m.group(1)), source, flags=re.I)
-              if n:
+              if n or 'افتح هذا الموقع من جهاز PS4 بإصدار مدعوم من 9.00 إلى 14.04' in source:
                   page.write_text(source, encoding='utf-8')
           PY
       - name: Improve cache and activation text readability
