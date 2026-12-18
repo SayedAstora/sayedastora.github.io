@@ -317,6 +317,20 @@ jobs:
               raise SystemExit(f'Background coverage unexpectedly low: {count} pages, {caches} manifests')
           print(f'Applied background.webp to {count} pages and {caches} offline cache manifests.')
           PY
+      - name: Hide original GamerHack waves behind new background
+        run: |
+          cat >> style.css <<'CSS'
+          /* Visual-only override: remove GamerHack waves.svg and red gradients. */
+          body {
+            background-color: transparent !important;
+            background-image: none !important;
+          }
+          body::before {
+            content: none !important;
+            display: none !important;
+            background-image: none !important;
+          }
+          CSS
       - name: Configure Pages
         uses: actions/configure-pages@v6
         with:
