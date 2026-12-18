@@ -331,6 +331,25 @@ jobs:
             background-image: none !important;
           }
           CSS
+      - name: Align Arabic and English GoldHEN headings
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          # Change headings only. Do not alter firmware detection or exploits.
+          for page in Path('.').rglob('*.html'):
+              if '.git' in page.parts:
+                  continue
+              source = page.read_text(encoding='utf-8', errors='replace')
+              pattern = r'<h1([^>]*)>\\s*متجر سيد أسطورة\\s*\\|\\s*GoldHEN\\s+9\\.00\\s*(?:-|–)\\s*(?:14\\.02|14\\.04)\\s*</h1>'
+              replacement = ('<h1\\1 style="display:flex;justify-content:space-between;'
+                             'align-items:center;direction:rtl;gap:16px;padding:0 3%;">'
+                             '<span dir="rtl" style="text-align:right">متجر سيد أسطورة</span>'
+                             '<span dir="ltr" style="text-align:left">GoldHEN 9.00 - 14.04</span></h1>')
+              source, n = re.subn(pattern, lambda m: replacement.replace('\\1', m.group(1)), source, flags=re.I)
+              if n:
+                  page.write_text(source, encoding='utf-8')
+          PY
       - name: Configure Pages
         uses: actions/configure-pages@v6
         with:
