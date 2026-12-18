@@ -239,6 +239,49 @@ jobs:
               content = chr(10).join(line for line in content.splitlines() if not line.startswith('# Sayed Astora cache revision '))
               manifest_path.write_text(content.rstrip() + chr(10) + '# Sayed Astora cache revision 11' + chr(10))
           PY
+      - name: Add GoldHEN v2.4b19 and isolated 14.04 support
+        run: |
+          set -euo pipefail
+          # Download the already configured 14.04 host as a self-contained route.
+          curl -L --fail --retry 3 https://github.com/SayedAstora/14/archive/refs/heads/main.zip -o /tmp/sayed14.zip
+          mkdir -p /tmp/sayed14 fw1404
+          unzip -q /tmp/sayed14.zip -d /tmp/sayed14
+          cp -a /tmp/sayed14/14-main/. fw1404/
+          test -s fw1404/src/slopkit-blackpool/main.js
+          test -s fw1404/src/kpatches/1404.bin
+          test -s fw1404/includes/payloads/HEN/goldhen_v2.4b19.bin
+          # Keep the original GamerHack paths and exploit engines intact.
+          # Its Wobkot route loads the GoldHEN binary by this existing filename.
+          cp fw1404/includes/payloads/HEN/goldhen_v2.4b19.bin g2all/goldhen_2.4b18.14.bin
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('g2all/index.html')
+          s=p.read_text()
+          anchor='var fwNum = parseFloat(fwVersion);'
+          if s.count(anchor)!=1:
+              raise SystemExit('Could not find firmware detection; refusing unsafe change')
+          s=s.replace(anchor, anchor + """
+          // 14.04 uses the separately cached Blackpool host; older firmwares
+          // continue to use GamerHack exactly as before.
+          if (isPS4 && fwVersion === '14.04') {
+              window.location.replace('../fw1404/index.html');
+          }
+          """,1)
+          p.write_text(s)
+          # Update visible version information without modifying branding or layout.
+          home=Path('index.html')
+          t=home.read_text()
+          t=t.replace('للإصدارات المدعومة من 9.00 إلى 14.02.', 'للإصدارات المدعومة من 9.00 إلى 14.04.')
+          home.write_text(t)
+          # Existing GamerHack Wobkot payload now contains b19, so adjust only
+          # its success label. Keep the existing Arabic success instructions.
+          for path in [Path('g2all/wobkot/main.js'),Path('g2all/css/main.js'),Path('g2all/slopkit/jb.js')]:
+              if path.exists():
+                  content=path.read_text()
+                  content=content.replace('GoldHEN v2.4b18.14 Loaded', 'GoldHEN v2.4b19 Loaded')
+                  path.write_text(content)
+          assert "fwVersion === '14.04'" in p.read_text()
+          PY
       - name: Configure Pages
         uses: actions/configure-pages@v6
         with:
