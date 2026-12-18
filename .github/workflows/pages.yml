@@ -146,17 +146,14 @@ jobs:
           if not js_path.exists():
               raise SystemExit(f'Missing active Wobkot script: {js_path}')
           js = js_path.read_text(errors='ignore')
-          details = '<div dir="rtl" style="margin-top:10px;line-height:1.8;text-align:center">تم تفعيل التعديل بنجاح<br>اخرج من زر الهوم<br>الذي يكون في منتصف اليد<br>متجر سيد أسطورة - صلاح الدين - قضاء بلد<br>واتس اب رسائل فقط - 07824961985</div>'
-          js = js.replace('"GoldHEN v2.4b18.14 Loaded ..."', repr('GoldHEN v2.4b19 Loaded ...' + details))
-          js = js.replace('"GoldHEN is Already Loaded ..."', repr('GoldHEN is Already Loaded ...' + details))
+          js = js.replace('"GoldHEN v2.4b18.14 Loaded ..."', '"GoldHEN v2.4b19 Loaded ..."')
           js = js.replace('Failed to Load! Restart Your Console ...', 'فشل التفعيل! أعد تشغيل الجهاز ثم حاول مرة أخرى ...')
           js = js.replace('Failed to Load! Reopen the Browser ...', 'فشل التفعيل! أغلق المتصفح وأعد فتحه ثم حاول مرة أخرى ...')
-          if 'اخرج من زر الهوم' not in js or 'فشل التفعيل!' not in js:
+          if 'فشل التفعيل!' not in js:
               raise SystemExit('Wobkot translation failed')
           js_path.write_text(js)
           # The dedicated 9.00 hosts do not use g2all/css/main.js or g2all/slopkit/jb.js.
           # Their success message is written by allset() inside each firmware page.
-          details = '<div dir="rtl" style="margin-top:10px;line-height:1.8;text-align:center">تم تفعيل التعديل بنجاح<br>اخرج من زر الهوم<br>الذي يكون في منتصف اليد<br>متجر سيد أسطورة - صلاح الدين - قضاء بلد<br>واتس اب رسائل فقط - 07824961985</div>'
           for host_path in (Path('900goldhen/index.html'), Path('900v3/index.html')):
               if not host_path.exists():
                   raise SystemExit(f'Missing 9.00 host page: {host_path}')
@@ -164,12 +161,12 @@ jobs:
               page = page.replace('PS4 9.00 FW GoldHEN Host by GamerHack', 'متجر سيد أسطورة | GoldHEN 9.00')
               page = re.sub(r'<h1\\b[^>]*>[^<]*Special\\s+Thanks\\s+to:.*?</h1>', '', page, flags=re.I|re.S)
               allset_pattern = r'function\s+allset\s*\(\s*\)\s*\{[^}]*\}'
-              allset_replacement = 'function allset(){\nmsgs.innerHTML = LoadedMSG + ' + repr(details) + '\n}'
+              allset_replacement = 'function allset(){\\nmsgs.innerHTML = LoadedMSG;\\n}'
               page, allset_count = re.subn(allset_pattern, lambda _: allset_replacement, page, count=1, flags=re.S)
               if allset_count != 1:
                   raise SystemExit(f'GoldHEN success display function not found in {host_path}')
-              if 'تم تفعيل التعديل بنجاح' not in page or 'اخرج من زر الهوم' not in page:
-                  raise SystemExit(f'Arabic success details missing from {host_path}')
+              if 'تم تفعيل التعديل بنجاح' in page or 'اخرج من زر الهوم' in page:
+                  raise SystemExit(f'Unexpected Arabic success instructions in {host_path}')
               host_path.write_text(page)
           # Apply the previous 9.00 image treatment to its startup, cache and final screens.
           image_style = '<style>html{background-color:#080a10!important;background-image:linear-gradient(rgba(0,0,0,.50),rgba(0,0,0,.50)),url("/sayed-astora-fullscreen.jpg")!important;background-position:center center!important;background-size:auto 85%!important;background-repeat:no-repeat!important;background-attachment:scroll!important}body{background:transparent!important;position:relative}</style>'
@@ -198,10 +195,10 @@ jobs:
                   page = page.replace('"Cache Installed Successfully ✔"', '"تم تثبيت التخزين المؤقت بنجاح ✔"')
                   page = page.replace('"Now Close And Re-Open Your Browser ..."', '"أغلق المتصفح ثم أعد فتحه"')
               html.write_text(page)
-          # Verify the Arabic success message patch is present on both 9.00 host routes.
+          # Verify success instructions are absent from the dedicated 9.00 routes.
           for host_path in (Path('900goldhen/index.html'), Path('900v3/index.html')):
               page = host_path.read_text(errors='ignore')
-              if 'تم تفعيل التعديل بنجاح' not in page or 'اخرج من زر الهوم' not in page:
+              if 'تم تفعيل التعديل بنجاح' in page or 'اخرج من زر الهوم' in page:
                   raise SystemExit(f'Arabic activation success details missing from {host_path}')
               if '<meta charset="UTF-8">' not in page:
                   raise SystemExit(f'UTF-8 charset missing from {host_path}')
@@ -261,7 +258,7 @@ jobs:
           t=t.replace('للإصدارات المدعومة من 9.00 إلى 14.02.', 'للإصدارات المدعومة من 9.00 إلى 14.04.')
           home.write_text(t)
           # Existing GamerHack Wobkot payload now contains b19, so adjust only
-          # its success label. Keep the existing Arabic success instructions.
+          # its success label. Keep other site behavior unchanged.
           for path in [Path('g2all/wobkot/main.js'),Path('g2all/css/main.js'),Path('g2all/slopkit/jb.js')]:
               if path.exists():
                   content=path.read_text()
