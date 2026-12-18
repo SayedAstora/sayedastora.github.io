@@ -285,9 +285,9 @@ jobs:
           # Ensure the already-used Wobkot scripts are explicitly available offline.
           manifest=Path('g2all/wobkot.manifest')
           m=manifest.read_text()
-          m=m.replace('wobkot\\\\', 'wobkot/').replace('wobkot\\', 'wobkot/')
-          m='\\n'.join(line for line in m.splitlines() if not line.startswith('# Sayed Astora performance revision '))
-          manifest.write_text(m.rstrip()+'\\n# Sayed Astora performance revision 1\\n')
+          m=m.replace('wobkot'+chr(92), 'wobkot/')
+          m=chr(10).join(line for line in m.splitlines() if not line.startswith('# Sayed Astora performance revision '))
+          manifest.write_text(m.rstrip()+chr(10)+'# Sayed Astora performance revision 1'+chr(10))
           PY
       - name: Configure Pages
         uses: actions/configure-pages@v6
