@@ -161,7 +161,7 @@ jobs:
               page = page.replace('PS4 9.00 FW GoldHEN Host by GamerHack', 'متجر سيد أسطورة | GoldHEN 9.00')
               page = re.sub(r'<h1\\b[^>]*>[^<]*Special\\s+Thanks\\s+to:.*?</h1>', '', page, flags=re.I|re.S)
               allset_pattern = r'function\s+allset\s*\(\s*\)\s*\{[^}]*\}'
-              allset_replacement = 'function allset(){\\nmsgs.innerHTML = LoadedMSG;\\n}'
+              allset_replacement = 'function allset(){\nmsgs.innerHTML = LoadedMSG;\n}'
               page, allset_count = re.subn(allset_pattern, lambda _: allset_replacement, page, count=1, flags=re.S)
               if allset_count != 1:
                   raise SystemExit(f'GoldHEN success display function not found in {host_path}')
