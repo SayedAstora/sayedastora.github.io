@@ -269,6 +269,26 @@ jobs:
                   path.write_text(content)
           assert "fwVersion === '14.04'" in p.read_text()
           PY
+      - name: Optimize offline GamerHack asset loading safely
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          # Remove only the fixed 100 ms startup wait. Do not change the
+          # exploit implementation, kernel timing, or GoldHEN payload.
+          p=Path('g2all/wobkot/main.js')
+          s=p.read_text()
+          old='await new Promise(function (r) { setTimeout(r, 100); });'
+          if s.count(old)!=1:
+              raise SystemExit('Unexpected Wobkot startup code; no optimization applied')
+          p.write_text(s.replace(old, '// Start loading cached scripts immediately.', 1))
+          # AppCache entries use URL forward slashes, not Windows separators.
+          # Ensure the already-used Wobkot scripts are explicitly available offline.
+          manifest=Path('g2all/wobkot.manifest')
+          m=manifest.read_text()
+          m=m.replace('wobkot\\\\', 'wobkot/').replace('wobkot\\', 'wobkot/')
+          m='\\n'.join(line for line in m.splitlines() if not line.startswith('# Sayed Astora performance revision '))
+          manifest.write_text(m.rstrip()+'\\n# Sayed Astora performance revision 1\\n')
+          PY
       - name: Configure Pages
         uses: actions/configure-pages@v6
         with:
