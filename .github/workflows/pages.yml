@@ -409,6 +409,38 @@ jobs:
           if count < 1:
               raise SystemExit('GoldHEN b19 success text not found; no changes made')
           PY
+      - name: Fix only firmware 9 background and activation message direction
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          image = Path('sayed-astora-fullscreen.jpg')
+          if not image.is_file() or image.stat().st_size == 0:
+              raise SystemExit('Existing firmware 9 JPG not found')
+          old = 'تم تفعيل GoldHEN v2.4b19 بنجاح ...'
+          new = '<span dir="rtl">تم تفعيل <span dir="ltr" style="unicode-bidi:embed">GoldHEN v2.4b19</span> بنجاح ...</span>'
+          css = """<style id="sayed-fw9-background-only">
+          html, body {
+            background-color: #080a10 !important;
+            background-image: url('../sayed-astora-fullscreen.jpg') !important;
+            background-position: center center !important;
+            background-size: contain !important;
+            background-repeat: no-repeat !important;
+          }
+          </style>"""
+          for folder in ('900goldhen', '900v3'):
+              for filename in ('index.html', 'cache.html'):
+                  path = Path(folder) / filename
+                  page = path.read_text(encoding='utf-8')
+                  if filename == 'index.html':
+                      if page.count(old) != 1:
+                          raise SystemExit(f'Expected exact success phrase once in {path}')
+                      page = page.replace(old, new, 1)
+                  if 'id="sayed-fw9-background-only"' in page:
+                      raise SystemExit(f'Firmware 9 style unexpectedly exists in {path}')
+                  if '</body>' not in page:
+                      raise SystemExit(f'Missing body close in {path}')
+                  path.write_text(page.replace('</body>', css + '\\n</body>', 1), encoding='utf-8')
+          PY
       - name: Configure Pages
         uses: actions/configure-pages@v6
         with:
