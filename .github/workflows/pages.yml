@@ -268,6 +268,13 @@ jobs:
           # Fetch only the original agreed image, independent of the removed 14.04 host.
           curl -L --fail --retry 3 https://raw.githubusercontent.com/SayedAstora/14/main/background.webp -o background.webp
           test -s background.webp
+          python3 -m pip install --quiet --break-system-packages Pillow
+          python3 - <<'PY'
+          from PIL import Image
+          with Image.open('background.webp') as image:
+              image.convert('RGB').save('background.jpg', 'JPEG', quality=90, optimize=True)
+          PY
+          test -s background.jpg
           python3 - <<'PY'
           from pathlib import Path
           import os
@@ -293,7 +300,7 @@ jobs:
                   continue
               # Use a path relative to each page so PS4 and offline cache
               # resolve the image correctly, including nested activation pages.
-              rel_image = Path(os.path.relpath('background.webp', page.parent)).as_posix()
+              rel_image = Path(os.path.relpath('background.jpg', page.parent)).as_posix()
               css = css_template.replace('__BACKGROUND_PATH__', rel_image)
               # Apply after any legacy inline styles so the new image wins.
               if '</body>' in source:
@@ -312,11 +319,11 @@ jobs:
               data = manifest.read_text(encoding='utf-8', errors='replace')
               if 'CACHE:' not in data:
                   continue
-              rel = Path(os.path.relpath('background.webp', manifest.parent)).as_posix()
+              rel = Path(os.path.relpath('background.jpg', manifest.parent)).as_posix()
               if rel not in data.splitlines():
                   data = data.replace('CACHE:', 'CACHE:' + chr(10) + rel, 1)
               data = chr(10).join(line for line in data.splitlines() if not line.startswith('# Sayed background revision '))
-              manifest.write_text(data.rstrip() + chr(10) + '# Sayed background revision 3' + chr(10), encoding='utf-8')
+              manifest.write_text(data.rstrip() + chr(10) + '# Sayed background revision 4' + chr(10), encoding='utf-8')
               caches += 1
           if count < 5 or caches < 1:
               raise SystemExit(f'Background coverage unexpectedly low: {count} pages, {caches} manifests')
@@ -327,8 +334,7 @@ jobs:
           cat >> style.css <<'CSS'
           /* Visual-only override: remove GamerHack waves.svg and red gradients. */
           body {
-            background-color: transparent !important;
-            background-image: none !important;
+            background-color: #080a10 !important;
           }
           body::before {
             content: none !important;
@@ -395,6 +401,7 @@ jobs:
         run: |
           rm -rf fw1404
           test -s background.webp
+          test -s background.jpg
       - name: Configure Pages
         uses: actions/configure-pages@v6
         with:
