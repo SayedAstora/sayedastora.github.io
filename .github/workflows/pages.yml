@@ -201,20 +201,66 @@ jobs:
           for manifest in Path('g2all').glob('*.manifest'):
               content = manifest.read_text(errors='ignore')
               content = re.sub(r'(?m)^# Sayed Astora cache revision .*$', '', content)
-              # Keep the existing logo asset; remove the obsolete missing image.
-              content = chr(10).join(line for line in content.splitlines() if line.strip() != '../sayed-astora-fullscreen.jpg')
-              asset = '../img.jpg'
-              if asset not in content.splitlines():
-                  content = content.replace('CACHE:', 'CACHE:' + chr(10) + asset, 1)
-              manifest.write_text(content.rstrip() + chr(10) + '# Sayed Astora cache revision 12' + chr(10))
+              # Cache both background image assets for offline use.
+              for asset in ('../img.jpg', '../sayed-astora-fullscreen.jpg'):
+                  if asset not in content:
+                      content = content.replace('CACHE:', 'CACHE:' + chr(10) + asset, 1)
+              manifest.write_text(content.rstrip() + chr(10) + '# Sayed Astora cache revision 11' + chr(10))
           # Refresh standalone 9.00 caches and keep the image available offline.
           for manifest_path in (Path('900goldhen/cache.manifest'), Path('900v3/cache.manifest')):
               if not manifest_path.exists():
                   raise SystemExit(f'Missing cache manifest: {manifest_path}')
               content = manifest_path.read_text(errors='ignore')
-              content = chr(10).join(line for line in content.splitlines() if line.strip() != '../sayed-astora-fullscreen.jpg')
+              asset = '../sayed-astora-fullscreen.jpg'
+              if asset not in content:
+                  content = content.replace('CACHE:', 'CACHE:' + chr(10) + asset, 1)
               content = chr(10).join(line for line in content.splitlines() if not line.startswith('# Sayed Astora cache revision '))
-              manifest_path.write_text(content.rstrip() + chr(10) + '# Sayed Astora cache revision 12' + chr(10))
+              manifest_path.write_text(content.rstrip() + chr(10) + '# Sayed Astora cache revision 11' + chr(10))
+          PY
+      - name: Keep existing GoldHEN payload and background assets
+        run: |
+          set -euo pipefail
+          # Download the already configured 14.04 host as a self-contained route.
+          curl -L --fail --retry 3 https://github.com/SayedAstora/14/archive/refs/heads/main.zip -o /tmp/sayed14.zip
+          mkdir -p /tmp/sayed14 fw1404
+          unzip -q /tmp/sayed14.zip -d /tmp/sayed14
+          cp -a /tmp/sayed14/14-main/. fw1404/
+          test -s fw1404/src/slopkit-blackpool/main.js
+          test -s fw1404/src/kpatches/1404.bin
+          test -s fw1404/includes/payloads/HEN/goldhen_v2.4b19.bin
+          # Keep the original GamerHack paths and exploit engines intact.
+          # Its Wobkot route loads the GoldHEN binary by this existing filename.
+          cp fw1404/includes/payloads/HEN/goldhen_v2.4b19.bin g2all/goldhen_2.4b18.14.bin
+          python3 - <<'PY'
+          from pathlib import Path
+          # Keep GamerHack firmware detection up to 14.02; no 14.04 redirect.
+          # Existing GamerHack Wobkot payload now contains b19, so adjust only
+          # its success label. Keep other site behavior unchanged.
+          for path in [Path('g2all/wobkot/main.js'),Path('g2all/css/main.js'),Path('g2all/slopkit/jb.js')]:
+              if path.exists():
+                  content=path.read_text()
+                  content=content.replace('GoldHEN v2.4b18.14 Loaded', 'GoldHEN v2.4b19 Loaded')
+                  path.write_text(content)
+          PY
+      - name: Optimize offline GamerHack asset loading safely
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          # Remove only the fixed 100 ms startup wait. Do not change the
+          # exploit implementation, kernel timing, or GoldHEN payload.
+          p=Path('g2all/wobkot/main.js')
+          s=p.read_text()
+          old='await new Promise(function (r) { setTimeout(r, 100); });'
+          if s.count(old)!=1:
+              raise SystemExit('Unexpected Wobkot startup code; no optimization applied')
+          p.write_text(s.replace(old, '// Start loading cached scripts immediately.', 1))
+          # AppCache entries use URL forward slashes, not Windows separators.
+          # Ensure the already-used Wobkot scripts are explicitly available offline.
+          manifest=Path('g2all/wobkot.manifest')
+          m=manifest.read_text()
+          m=m.replace('wobkot'+chr(92), 'wobkot/')
+          m=chr(10).join(line for line in m.splitlines() if not line.startswith('# Sayed Astora performance revision '))
+          manifest.write_text(m.rstrip()+chr(10)+'# Sayed Astora performance revision 1'+chr(10))
           PY
       - name: Apply background.webp to all pages only
         run: |
@@ -351,8 +397,9 @@ jobs:
               raise SystemExit(f'Expected cache and activation pages, found {count}')
           print(f'Improved readability on {count} firmware pages.')
           PY
-      - name: Verify existing background assets
+      - name: Remove bundled 14.04 host after extracting shared assets
         run: |
+          rm -rf fw1404
           test -s background.webp
           test -s background.jpg
       - name: Configure Pages
