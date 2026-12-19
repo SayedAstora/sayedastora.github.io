@@ -393,6 +393,22 @@ jobs:
         run: |
           rm -rf fw1404
           test -s background.webp
+      - name: Translate only GoldHEN b19 activation success text
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          target = 'GoldHEN v2.4b19 Loaded ...'
+          translation = 'تم تفعيل GoldHEN v2.4b19 بنجاح ...'
+          paths = [Path('g2all/wobkot/main.js'), Path('900goldhen/index.html'), Path('900v3/index.html')]
+          count = 0
+          for path in paths:
+              source = path.read_text(encoding='utf-8')
+              if target in source:
+                  count += source.count(target)
+                  path.write_text(source.replace(target, translation), encoding='utf-8')
+          if count < 1:
+              raise SystemExit('GoldHEN b19 success text not found; no changes made')
+          PY
       - name: Configure Pages
         uses: actions/configure-pages@v6
         with:
