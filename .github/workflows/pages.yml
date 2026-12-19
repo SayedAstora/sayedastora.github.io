@@ -273,9 +273,16 @@ jobs:
           import os
           # Single full-screen background on every page; no content or
           # jailbreak logic is changed. 16:9 source fills the PS4 viewport.
-          css = """<style id="sayed-background-webp">
-          html { background: #080a10 url('/background.webp') center center / cover no-repeat fixed !important; min-height:100% !important; }
-          body { background: transparent !important; min-height:100vh; }
+          css_template = """<style id="sayed-background-webp">
+          html, body {
+            background-color: #080a10 !important;
+            background-image: url('__BACKGROUND_PATH__') !important;
+            background-position: center center !important;
+            background-size: cover !important;
+            background-repeat: no-repeat !important;
+            min-height: 100% !important;
+          }
+          body { min-height: 100vh !important; }
           </style>"""
           count = 0
           for page in Path('.').rglob('*.html'):
@@ -284,6 +291,10 @@ jobs:
               source = page.read_text(encoding='utf-8', errors='replace')
               if 'id="sayed-background-webp"' in source:
                   continue
+              # Use a path relative to each page so PS4 and offline cache
+              # resolve the image correctly, including nested activation pages.
+              rel_image = Path(os.path.relpath('background.webp', page.parent)).as_posix()
+              css = css_template.replace('__BACKGROUND_PATH__', rel_image)
               # Apply after any legacy inline styles so the new image wins.
               if '</body>' in source:
                   source = source.replace('</body>', css + chr(10) + '</body>', 1)
@@ -305,7 +316,7 @@ jobs:
               if rel not in data.splitlines():
                   data = data.replace('CACHE:', 'CACHE:' + chr(10) + rel, 1)
               data = chr(10).join(line for line in data.splitlines() if not line.startswith('# Sayed background revision '))
-              manifest.write_text(data.rstrip() + chr(10) + '# Sayed background revision 2' + chr(10), encoding='utf-8')
+              manifest.write_text(data.rstrip() + chr(10) + '# Sayed background revision 3' + chr(10), encoding='utf-8')
               caches += 1
           if count < 5 or caches < 1:
               raise SystemExit(f'Background coverage unexpectedly low: {count} pages, {caches} manifests')
