@@ -402,27 +402,6 @@ jobs:
           rm -rf fw1404
           test -s background.webp
           test -s background.jpg
-      - name: Refresh offline cache version for this deployment
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import os
-          import re
-          revision = os.environ['GITHUB_SHA'][:12]
-          count = 0
-          for manifest in Path('.').rglob('*.manifest'):
-              if '.git' in manifest.parts:
-                  continue
-              content = manifest.read_text(encoding='utf-8', errors='replace')
-              if 'CACHE:' not in content:
-                  continue
-              content = re.sub(r'(?m)^# Sayed deployment revision .*\n?', '', content)
-              manifest.write_text(content.rstrip() + '\n# Sayed deployment revision ' + revision + '\n', encoding='utf-8')
-              count += 1
-          if count < 1:
-              raise SystemExit('No offline cache manifests found')
-          print(f'Updated {count} offline cache manifests for deployment {revision}')
-          PY
       - name: Configure Pages
         uses: actions/configure-pages@v6
         with:
