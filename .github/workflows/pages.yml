@@ -265,8 +265,9 @@ jobs:
       - name: Apply background.webp to all pages only
         run: |
           set -euo pipefail
-          test -s fw1404/background.webp
-          cp fw1404/background.webp background.webp
+          # Fetch only the original agreed image, independent of the removed 14.04 host.
+          curl -L --fail --retry 3 https://raw.githubusercontent.com/SayedAstora/14/main/background.webp -o background.webp
+          test -s background.webp
           python3 - <<'PY'
           from pathlib import Path
           import os
@@ -304,7 +305,7 @@ jobs:
               if rel not in data.splitlines():
                   data = data.replace('CACHE:', 'CACHE:' + chr(10) + rel, 1)
               data = chr(10).join(line for line in data.splitlines() if not line.startswith('# Sayed background revision '))
-              manifest.write_text(data.rstrip() + chr(10) + '# Sayed background revision 1' + chr(10), encoding='utf-8')
+              manifest.write_text(data.rstrip() + chr(10) + '# Sayed background revision 2' + chr(10), encoding='utf-8')
               caches += 1
           if count < 5 or caches < 1:
               raise SystemExit(f'Background coverage unexpectedly low: {count} pages, {caches} manifests')
@@ -336,10 +337,10 @@ jobs:
               source = page.read_text(encoding='utf-8', errors='replace')
               source = source.replace('افتح هذا الموقع من جهاز PS4 بإصدار مدعوم من 9.00 إلى 14.04', 'افتح هذا الموقع من جهاز PS4 بإصدار مدعوم من 9.00 إلى 14.02')
               pattern = r'<h1([^>]*)>\s*متجر سيد أسطورة\s*\|\s*GoldHEN\s+9\.00\s*(?:-|–)\s*(?:14\.02|14\.04)\s*</h1>'
-              replacement = ('<h1\1 style="display:flex;justify-content:center;'
-                             'align-items:center;direction:rtl;gap:12px;padding:0 3%;">'
-                             '<span dir="rtl" style="text-align:right">متجر سيد أسطورة</span>'
-                             '<span dir="ltr" style="text-align:left">GoldHEN 9.00 - 14.02</span></h1>')
+              replacement = ('<h1\1 style="text-align:center;direction:rtl;">'
+                             '<span dir="rtl">متجر سيد أسطورة</span>'
+                             '<span style="display:inline-block;width:14px"></span>'
+                             '<span dir="ltr" style="display:inline-block">GoldHEN 9.00 - 14.02</span></h1>')
               source, n = re.subn(pattern, lambda m: replacement.replace('\1', m.group(1)), source, flags=re.I)
               if n or 'افتح هذا الموقع من جهاز PS4 بإصدار مدعوم من 9.00 إلى 14.02' in source:
                   page.write_text(source, encoding='utf-8')
