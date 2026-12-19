@@ -201,21 +201,20 @@ jobs:
           for manifest in Path('g2all').glob('*.manifest'):
               content = manifest.read_text(errors='ignore')
               content = re.sub(r'(?m)^# Sayed Astora cache revision .*$', '', content)
-              # Cache both background image assets for offline use.
-              for asset in ('../img.jpg', '../sayed-astora-fullscreen.jpg'):
-                  if asset not in content:
-                      content = content.replace('CACHE:', 'CACHE:' + chr(10) + asset, 1)
-              manifest.write_text(content.rstrip() + chr(10) + '# Sayed Astora cache revision 11' + chr(10))
+              # Keep the existing logo asset; remove the obsolete missing image.
+              content = chr(10).join(line for line in content.splitlines() if line.strip() != '../sayed-astora-fullscreen.jpg')
+              asset = '../img.jpg'
+              if asset not in content.splitlines():
+                  content = content.replace('CACHE:', 'CACHE:' + chr(10) + asset, 1)
+              manifest.write_text(content.rstrip() + chr(10) + '# Sayed Astora cache revision 12' + chr(10))
           # Refresh standalone 9.00 caches and keep the image available offline.
           for manifest_path in (Path('900goldhen/cache.manifest'), Path('900v3/cache.manifest')):
               if not manifest_path.exists():
                   raise SystemExit(f'Missing cache manifest: {manifest_path}')
               content = manifest_path.read_text(errors='ignore')
-              asset = '../sayed-astora-fullscreen.jpg'
-              if asset not in content:
-                  content = content.replace('CACHE:', 'CACHE:' + chr(10) + asset, 1)
+              content = chr(10).join(line for line in content.splitlines() if line.strip() != '../sayed-astora-fullscreen.jpg')
               content = chr(10).join(line for line in content.splitlines() if not line.startswith('# Sayed Astora cache revision '))
-              manifest_path.write_text(content.rstrip() + chr(10) + '# Sayed Astora cache revision 11' + chr(10))
+              manifest_path.write_text(content.rstrip() + chr(10) + '# Sayed Astora cache revision 12' + chr(10))
           PY
       - name: Keep existing GoldHEN payload and background assets
         run: |
