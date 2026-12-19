@@ -324,6 +324,15 @@ jobs:
             background-image: none !important;
           }
           CSS
+      - name: Hide GoldHEN SVG badge and red glow only
+        run: |
+          cat >> g2all/style.css <<'CSS'
+          /* Remove only the yellow GoldHEN badge and its red halo. */
+          #msgs::after {
+            content: none !important;
+            display: none !important;
+          }
+          CSS
       - name: Align Arabic and English GoldHEN headings
         run: |
           python3 - <<'PY'
