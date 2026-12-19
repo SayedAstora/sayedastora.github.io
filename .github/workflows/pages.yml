@@ -133,7 +133,7 @@ jobs:
               page = re.sub(r'cache\s+installed\s+successfully[.!]?', 'تم تثبيت التخزين المؤقت بنجاح', page, flags=re.I)
               page = re.sub(r'now\s+close\s+and\s+re-?open\s+your\s+browser', 'الآن أغلق المتصفح ثم أعد فتحه', page, flags=re.I)
               page = re.sub(r'close\s+and\s+re-?open\s+your\s+browser', 'أغلق المتصفح ثم أعد فتحه', page, flags=re.I)
-              progress_js = """function DLProgress(e){Percent=(Math.round(e.loaded / e.total * 100));window.msgs.style.cssText="width:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:24px;text-align:center;direction:rtl;margin:0 auto;font-size:30px";window.msgs.innerHTML='<span dir="rtl">تثبيت التخزين المؤقت للعمل بدون إنترنت</span> <bdi dir="ltr" style="display:inline-block;margin-left:20px;margin-right:20px">' + Percent + '%</bdi>'; }"""
+              progress_js = """function DLProgress(e){Percent=(Math.round(e.loaded / e.total * 100));window.msgs.style.cssText="width:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:24px;text-align:center;direction:rtl;margin:0 auto;font-size:30px";window.msgs.innerHTML='<span dir="rtl">تثبيت التخزين المؤقت للعمل بدون إنترنت</span> <bdi dir="ltr">' + Percent + '%</bdi>'; }"""
               if 'function DLProgress' in page:
                   page, progress_count = re.subn(r'function\s+DLProgress\(e\)\s*\{.*?\}', lambda _: progress_js, page, count=1, flags=re.S)
                   if progress_count != 1:
@@ -182,7 +182,7 @@ jobs:
                   page = page.replace('<head>', '<head>\n<meta charset="UTF-8">', 1)
               if html.name == 'cache.html':
                   old_progress = 'function DLProgress(e){Percent=(Math.round(e.loaded / e.total * 100));setTimeout(function(){window.msgs.innerHTML="Installing Offline Cache: " + Percent + "%";},500)}'
-                  new_progress = '''function DLProgress(e){Percent=(Math.round(e.loaded / e.total * 100));setTimeout(function(){window.msgs.innerHTML='<div dir="rtl" style="display:flex;align-items:center;justify-content:center;gap:24px;flex-wrap:wrap;text-align:center"><span>تثبيت التخزين المؤقت للعمل بدون إنترنت</span><bdi dir="ltr" style="display:inline-block;margin-left:20px;margin-right:20px">' + Percent + '%</bdi></div>';},500)}'''
+                  new_progress = '''function DLProgress(e){Percent=(Math.round(e.loaded / e.total * 100));setTimeout(function(){window.msgs.innerHTML='<div dir="rtl" style="display:flex;align-items:center;justify-content:center;gap:24px;flex-wrap:wrap;text-align:center"><span>تثبيت التخزين المؤقت للعمل بدون إنترنت</span><bdi dir="ltr">' + Percent + '%</bdi></div>';},500)}'''
                   if old_progress not in page:
                       raise SystemExit(f'Expected 9.00 cache DLProgress function was not found in {html}')
                   page = page.replace(old_progress, new_progress, 1)
@@ -265,31 +265,16 @@ jobs:
       - name: Apply background.webp to all pages only
         run: |
           set -euo pipefail
-          # Fetch only the original agreed image, independent of the removed 14.04 host.
-          curl -L --fail --retry 3 https://raw.githubusercontent.com/SayedAstora/14/main/background.webp -o background.webp
-          test -s background.webp
-          python3 -m pip install --quiet --break-system-packages Pillow
-          python3 - <<'PY'
-          from PIL import Image
-          with Image.open('background.webp') as image:
-              image.convert('RGB').save('background.jpg', 'JPEG', quality=90, optimize=True)
-          PY
-          test -s background.jpg
+          test -s fw1404/background.webp
+          cp fw1404/background.webp background.webp
           python3 - <<'PY'
           from pathlib import Path
           import os
           # Single full-screen background on every page; no content or
           # jailbreak logic is changed. 16:9 source fills the PS4 viewport.
-          css_template = """<style id="sayed-background-webp">
-          html, body {
-            background-color: #080a10 !important;
-            background-image: url('__BACKGROUND_PATH__') !important;
-            background-position: center center !important;
-            background-size: cover !important;
-            background-repeat: no-repeat !important;
-            min-height: 100% !important;
-          }
-          body { min-height: 100vh !important; }
+          css = """<style id="sayed-background-webp">
+          html { background: #080a10 url('/background.webp') center center / cover no-repeat fixed !important; min-height:100% !important; }
+          body { background: transparent !important; min-height:100vh; }
           </style>"""
           count = 0
           for page in Path('.').rglob('*.html'):
@@ -298,10 +283,6 @@ jobs:
               source = page.read_text(encoding='utf-8', errors='replace')
               if 'id="sayed-background-webp"' in source:
                   continue
-              # Use a path relative to each page so PS4 and offline cache
-              # resolve the image correctly, including nested activation pages.
-              rel_image = Path(os.path.relpath('background.jpg', page.parent)).as_posix()
-              css = css_template.replace('__BACKGROUND_PATH__', rel_image)
               # Apply after any legacy inline styles so the new image wins.
               if '</body>' in source:
                   source = source.replace('</body>', css + chr(10) + '</body>', 1)
@@ -319,11 +300,11 @@ jobs:
               data = manifest.read_text(encoding='utf-8', errors='replace')
               if 'CACHE:' not in data:
                   continue
-              rel = Path(os.path.relpath('background.jpg', manifest.parent)).as_posix()
+              rel = Path(os.path.relpath('background.webp', manifest.parent)).as_posix()
               if rel not in data.splitlines():
                   data = data.replace('CACHE:', 'CACHE:' + chr(10) + rel, 1)
               data = chr(10).join(line for line in data.splitlines() if not line.startswith('# Sayed background revision '))
-              manifest.write_text(data.rstrip() + chr(10) + '# Sayed background revision 4' + chr(10), encoding='utf-8')
+              manifest.write_text(data.rstrip() + chr(10) + '# Sayed background revision 1' + chr(10), encoding='utf-8')
               caches += 1
           if count < 5 or caches < 1:
               raise SystemExit(f'Background coverage unexpectedly low: {count} pages, {caches} manifests')
@@ -334,7 +315,8 @@ jobs:
           cat >> style.css <<'CSS'
           /* Visual-only override: remove GamerHack waves.svg and red gradients. */
           body {
-            background-color: #080a10 !important;
+            background-color: transparent !important;
+            background-image: none !important;
           }
           body::before {
             content: none !important;
@@ -354,10 +336,10 @@ jobs:
               source = page.read_text(encoding='utf-8', errors='replace')
               source = source.replace('افتح هذا الموقع من جهاز PS4 بإصدار مدعوم من 9.00 إلى 14.04', 'افتح هذا الموقع من جهاز PS4 بإصدار مدعوم من 9.00 إلى 14.02')
               pattern = r'<h1([^>]*)>\s*متجر سيد أسطورة\s*\|\s*GoldHEN\s+9\.00\s*(?:-|–)\s*(?:14\.02|14\.04)\s*</h1>'
-              replacement = ('<h1\1 style="text-align:center;direction:rtl;">'
-                             '<span dir="rtl">متجر سيد أسطورة</span>'
-                             '<span style="display:inline-block;width:14px"></span>'
-                             '<span dir="ltr" style="display:inline-block">GoldHEN 9.00 - 14.02</span></h1>')
+              replacement = ('<h1\1 style="display:flex;justify-content:center;'
+                             'align-items:center;direction:rtl;gap:12px;padding:0 3%;">'
+                             '<span dir="rtl" style="text-align:right">متجر سيد أسطورة</span>'
+                             '<span dir="ltr" style="text-align:left">GoldHEN 9.00 - 14.02</span></h1>')
               source, n = re.subn(pattern, lambda m: replacement.replace('\1', m.group(1)), source, flags=re.I)
               if n or 'افتح هذا الموقع من جهاز PS4 بإصدار مدعوم من 9.00 إلى 14.02' in source:
                   page.write_text(source, encoding='utf-8')
@@ -401,7 +383,6 @@ jobs:
         run: |
           rm -rf fw1404
           test -s background.webp
-          test -s background.jpg
       - name: Configure Pages
         uses: actions/configure-pages@v6
         with:
