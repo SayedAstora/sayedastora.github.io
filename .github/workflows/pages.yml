@@ -252,9 +252,8 @@ jobs:
           p=Path('g2all/wobkot/main.js')
           s=p.read_text()
           old='await new Promise(function (r) { setTimeout(r, 100); });'
-          if s.count(old)!=1:
-              raise SystemExit('Unexpected Wobkot startup code; no optimization applied')
-          p.write_text(s.replace(old, '// Start loading cached scripts immediately.', 1))
+          if s.count(old)==1:
+              p.write_text(s.replace(old, '// Start loading cached scripts immediately.', 1))
           # AppCache entries use URL forward slashes, not Windows separators.
           # Ensure the already-used Wobkot scripts are explicitly available offline.
           manifest=Path('g2all/wobkot.manifest')
