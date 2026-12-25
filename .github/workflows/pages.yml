@@ -149,7 +149,7 @@ jobs:
           if not js_path.exists():
               raise SystemExit(f'Missing active Wobkot script: {js_path}')
           js = js_path.read_text(errors='ignore')
-          js = js.replace('"GoldHEN v2.4b18.14 Loaded ..."', '"GoldHEN v2.4b19 Loaded ..."')
+          js = js.replace('"GoldHEN v2.4b18.14 Loaded ..."', '"GoldHEN v2.4b19.3 Loaded ..."')
           js = js.replace('GoldHEN is Already Loaded ...', 'التعديل أصلاً مفعل ...')
           js = js.replace('Failed to Load! Restart Your Console ...', 'فشل التفعيل! أعد تشغيل الجهاز ثم حاول مرة أخرى ...')
           js = js.replace('Failed to Load! Reopen the Browser ...', 'فشل التفعيل! أغلق المتصفح وأعد فتحه ثم حاول مرة أخرى ...')
@@ -206,7 +206,7 @@ jobs:
               for asset in ('../img.jpg', '../sayed-astora-fullscreen.jpg'):
                   if asset not in content:
                       content = content.replace('CACHE:', 'CACHE:' + chr(10) + asset, 1)
-              manifest.write_text(content.rstrip() + chr(10) + '# Sayed Astora cache revision 11' + chr(10))
+              manifest.write_text(content.rstrip() + chr(10) + '# Sayed Astora cache revision 12' + chr(10))
           # Refresh standalone 9.00 caches and keep the image available offline.
           for manifest_path in (Path('900goldhen/cache.manifest'), Path('900v3/cache.manifest')):
               if not manifest_path.exists():
@@ -216,7 +216,7 @@ jobs:
               if asset not in content:
                   content = content.replace('CACHE:', 'CACHE:' + chr(10) + asset, 1)
               content = chr(10).join(line for line in content.splitlines() if not line.startswith('# Sayed Astora cache revision '))
-              manifest_path.write_text(content.rstrip() + chr(10) + '# Sayed Astora cache revision 11' + chr(10))
+              manifest_path.write_text(content.rstrip() + chr(10) + '# Sayed Astora cache revision 12' + chr(10))
           PY
       - name: Keep existing GoldHEN payload and background assets
         run: |
@@ -228,19 +228,19 @@ jobs:
           cp -a /tmp/sayed14/14-main/. fw1404/
           test -s fw1404/src/slopkit-blackpool/main.js
           test -s fw1404/src/kpatches/1404.bin
-          test -s fw1404/includes/payloads/HEN/goldhen_v2.4b19.bin
+          test -s fw1404/includes/payloads/HEN/goldhen_v2.4b19.3.bin
           # Keep the original GamerHack paths and exploit engines intact.
           # Its Wobkot route loads the GoldHEN binary by this existing filename.
-          cp fw1404/includes/payloads/HEN/goldhen_v2.4b19.bin g2all/goldhen_2.4b18.14.bin
+          cp fw1404/includes/payloads/HEN/goldhen_v2.4b19.3.bin g2all/goldhen_2.4b19.3.bin
           python3 - <<'PY'
           from pathlib import Path
           # Keep GamerHack firmware detection up to 14.02; no 14.04 redirect.
-          # Existing GamerHack Wobkot payload now contains b19, so adjust only
+          # Existing GamerHack Wobkot payload now contains b19.3, so adjust only
           # its success label. Keep other site behavior unchanged.
           for path in [Path('g2all/wobkot/main.js'),Path('g2all/css/main.js'),Path('g2all/slopkit/jb.js')]:
               if path.exists():
                   content=path.read_text()
-                  content=content.replace('GoldHEN v2.4b18.14 Loaded', 'GoldHEN v2.4b19 Loaded')
+                  content=content.replace('GoldHEN v2.4b18.14 Loaded', 'GoldHEN v2.4b19.3 Loaded')
                   path.write_text(content)
           PY
       - name: Optimize offline GamerHack asset loading safely
@@ -393,12 +393,12 @@ jobs:
         run: |
           rm -rf fw1404
           test -s background.webp
-      - name: Translate only GoldHEN b19 activation success text
+      - name: Translate only GoldHEN b19.3 activation success text
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          target = 'GoldHEN v2.4b19 Loaded ...'
-          translation = 'تم تفعيل GoldHEN v2.4b19 بنجاح ...'
+          target = 'GoldHEN v2.4b19.3 Loaded ...'
+          translation = 'تم تفعيل GoldHEN v2.4b19.3 بنجاح ...'
           paths = [Path('g2all/wobkot/main.js'), Path('900goldhen/index.html'), Path('900v3/index.html')]
           count = 0
           for path in paths:
@@ -407,7 +407,7 @@ jobs:
                   count += source.count(target)
                   path.write_text(source.replace(target, translation), encoding='utf-8')
           if count < 1:
-              raise SystemExit('GoldHEN b19 success text not found; no changes made')
+              raise SystemExit('GoldHEN b19.3 success text not found; no changes made')
           PY
       - name: Fix only firmware 9 background and activation message direction
         run: |
@@ -416,8 +416,8 @@ jobs:
           image = Path('sayed-astora-fullscreen.jpg')
           if not image.is_file() or image.stat().st_size == 0:
               raise SystemExit('Existing firmware 9 JPG not found')
-          old = 'تم تفعيل GoldHEN v2.4b19 بنجاح ...'
-          new = '<span dir="rtl">تم تفعيل <span dir="ltr" style="unicode-bidi:embed">GoldHEN v2.4b19</span> بنجاح ...</span>'
+          old = 'تم تفعيل GoldHEN v2.4b19.3 بنجاح ...'
+          new = '<span dir="rtl">تم تفعيل <span dir="ltr" style="unicode-bidi:embed">GoldHEN v2.4b19.3</span> بنجاح ...</span>'
           css = """<style id="sayed-fw9-background-only">
           html, body {
             background-color: #080a10 !important;
